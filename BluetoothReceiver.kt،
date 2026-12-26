@@ -1,0 +1,32 @@
+package com.example.freepodscontrol
+
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+
+class BluetoothReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                val device: BluetoothDevice? =
+                    intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                val deviceName = try {
+                    device?.name ?: "سماعة بلوتوث"
+                } catch (_: SecurityException) {
+                    "سماعة بلوتوث"
+                }
+
+                val serviceIntent = Intent(context, PopupService::class.java).apply {
+                    putExtra("status", "متصلة بـ $deviceName")
+                }
+                context.startService(serviceIntent)
+            }
+
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                context.stopService(Intent(context, PopupService::class.java))
+            }
+        }
+    }
+}
