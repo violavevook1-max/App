@@ -1,0 +1,79 @@
+package com.example.freepodscontrol
+
+import android.app.Service
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.IBinder
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.TextView
+
+class PopupService : Service() {
+
+    private var windowManager: WindowManager? = null
+    private var popupView: View? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val statusText = intent?.getStringExtra("status") ?: "السماعة متصلة"
+        showPopup(statusText)
+        return START_NOT_STICKY
+    }
+
+    private fun showPopup(statusText: String) {
+        if (popupView != null) return
+
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = 80
+        }
+
+        val view = LayoutInflater.from(this).inflate(android.R.layout.simple_list_item_2, null)
+        view.setBackgroundColor(0xEE1E1E2E.toInt())
+        view.setPadding(48, 36, 48, 36)
+
+        val title = view.findViewById<TextView>(android.R.id.text1)
+        val subtitle = view.findViewById<TextView>(android.R.id.text2)
+
+        title?.text = "FreePodsControl"
+        title?.setTextColor(0xFFFFFFFF.toInt())
+        subtitle?.text = "$statusText — اضغط للإغلاق"
+        subtitle?.setTextColor(0xFFCCCCCC.toInt())
+
+        view.setOnClickListener {
+            stopSelf()
+        }
+
+        windowManager?.addView(view, params)
+        popupView = view
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        popupView?.let {
+            windowManager?.removeView(it)
+            popupView = null
+        }
+    }
+}
